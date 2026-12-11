@@ -1,0 +1,250 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@theme inline {
+  --color-abyss: #04121c;
+  --color-abyss-2: #071b29;
+  --color-abyss-3: #0a2131;
+  --color-bone: #f4f1ea;
+  --color-teal-sig: #2be3a0;
+  --color-blue-sig: #38a6ff;
+  --color-amber-sig: #ffc233;
+  --color-rose-sig: #ff3d81;
+  --color-coral-sig: #ff6a5e;
+  --font-sign: var(--font-sign), "Barlow Condensed", sans-serif;
+  --font-mono: var(--font-mono), "IBM Plex Mono", monospace;
+  --font-body: var(--font-body), "Inter", sans-serif;
+}
+
+:root {
+  --g: clamp(18px, 2.4vw, 36px);
+  --e: cubic-bezier(0.16, 1, 0.3, 1);
+  --bg: #04121c;
+  --bg2: #071b29;
+  --paper-2: #0a2131;
+  --paper-3: #123048;
+  --ink: #f4f1ea;
+  --ink2: rgba(244, 241, 234, 0.8);
+  --ink3: rgba(244, 241, 234, 0.6);
+  --line: rgba(244, 241, 234, 0.16);
+  --line-strong: rgba(244, 241, 234, 0.34);
+  --c0: #2be3a0;
+  --c1: #38a6ff;
+  --c2: #ffc233;
+  --c3: #ff3d81;
+  --deny: #ff6a5e;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background-color: var(--bg);
+  color: var(--ink);
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(244, 241, 234, 0.24) var(--bg);
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: clamp(15px, 0.35vw + 12px, 17px);
+  line-height: 1.6;
+  min-height: 100vh;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* Typography helpers inspired by baptistebouault.com */
+.font-sign {
+  font-family: var(--font-sign);
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+
+.font-tech {
+  font-family: var(--font-mono);
+}
+
+.arc-display-split {
+  font-family: var(--font-sign);
+  font-weight: 800;
+  text-transform: uppercase;
+  line-height: 0.86;
+  letter-spacing: 0.006em;
+  color: #fbf8f1;
+  text-shadow: 0 0 0.22em rgba(255, 224, 184, 0.24), 0 0 0.04em rgba(255, 255, 255, 0.4);
+}
+
+.arc-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 400;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink2);
+}
+
+/* Header navigation underline sweep */
+.arc-nav-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink2);
+  background: linear-gradient(currentColor, currentColor) 0 calc(100% - 2px) / 0 1px no-repeat;
+  padding-bottom: 6px;
+  transition: background-size 0.22s var(--e), color 0.18s var(--e);
+}
+
+.arc-nav-link:hover,
+.arc-nav-link[data-active="true"] {
+  color: var(--ink);
+  background-size: 100% 1px;
+}
+
+/* Action text link with animated underline offset */
+.arc-action-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 0.48em;
+  text-decoration-thickness: 1px;
+  transition: text-underline-offset 0.2s var(--e), color 0.2s var(--e);
+}
+
+.arc-action-link:hover {
+  text-underline-offset: 0.26em;
+  color: #ffffff;
+}
+
+/* Editorial hairlines & surfaces */
+.arc-panel {
+  background: linear-gradient(180deg, rgba(10, 33, 49, 0.65) 0%, rgba(7, 27, 41, 0.85) 100%);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+
+.arc-panel-solid {
+  background: #07121b;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+
+.arc-rule-top {
+  border-top: 1px solid var(--line);
+}
+
+.arc-rule-top-strong {
+  border-top: 1px solid var(--line-strong);
+}
+
+/* Editorial data table (.tb) */
+.arc-tb {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.arc-tb th {
+  text-align: left;
+  padding: 12px 14px 12px 0;
+  border-bottom: 1px solid var(--line-strong);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink2);
+  white-space: nowrap;
+}
+
+.arc-tb td {
+  text-align: left;
+  vertical-align: top;
+  padding: 14px 14px 14px 0;
+  border-top: 1px solid var(--line);
+  color: var(--ink2);
+}
+
+.arc-tb tbody tr {
+  transition: background-color 0.16s var(--e);
+}
+
+.arc-tb tbody tr:hover {
+  background-color: rgba(244, 241, 234, 0.035);
+}
+
+/* Form inputs in dark maritime theme */
+.arc-input,
+.arc-select,
+.arc-textarea {
+  background: #061724;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  color: var(--ink);
+  font-size: 13.5px;
+  transition: border-color 0.18s var(--e), background-color 0.18s var(--e);
+}
+
+.arc-input:focus,
+.arc-select:focus,
+.arc-textarea:focus {
+  outline: none;
+  border-color: var(--ink2);
+  background: #081e2f;
+}
+
+.arc-input::placeholder,
+.arc-textarea::placeholder {
+  color: var(--ink3);
+}
+
+select.arc-select option {
+  background-color: #071b29;
+  color: #f4f1ea;
+}
+
+/* Signal dot indicator */
+.arc-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}
