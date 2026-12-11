@@ -265,6 +265,9 @@ function HeroCopy({
   );
 }
 
+const DESKTOP_GSAP_START = 0.115;
+const DESKTOP_SERVICES_ANCHOR = 0.46;
+
 function DesktopUnifiedShowcase({
   isAuthenticated,
 }: {
@@ -272,7 +275,7 @@ function DesktopUnifiedShowcase({
 }) {
   const trackRef = useRef<HTMLElement>(null);
   const labelOutRef = useRef<HTMLDivElement>(null);
-  const introOutRef = useRef<HTMLParagraphElement>(null);
+  const introOutRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<(HTMLElement | null)[]>([]);
   const midOut = useMotionValue(1);
   const sunsetMv = useMotionValue(0);
@@ -295,8 +298,9 @@ function DesktopUnifiedShowcase({
     setHeroVisible((prev) => (prev === nextVisible ? prev : nextVisible));
   });
 
-  // Single GSAP timeline with ScrollTrigger (scrub: 1):
-  // 01–03 sequence -> hold -> out -> 04–06 sequence -> ~1vh full hold -> scroll sunset -> fade to #000 -> release.
+  // Single GSAP timeline after "MORE THAN JUST A WEBSITE." arrives on horizon:
+  // Sunset runs concurrently with 1-by-1 content (label -> paragraph -> 01-03 -> 04-06) so content is lit by sunset glow,
+  // then completes to #000 black after 04-06 hold before fading cleanly into Packages.
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
     const track = trackRef.current;
@@ -309,6 +313,7 @@ function DesktopUnifiedShowcase({
     let active = true;
 
     const ctx = gsap.context(() => {
+      const midOutProxy = { value: 1 };
       const sunsetProxy = { value: 0 };
       const outroTargets = [
         c4,
@@ -319,18 +324,19 @@ function DesktopUnifiedShowcase({
       ];
 
       gsap.set(cards, { autoAlpha: 0, y: 32, scale: 0.96 });
-      if (introOut) {
-        gsap.set(introOut, { autoAlpha: 1, y: 0 });
-      }
       if (labelOut) {
-        gsap.set(labelOut, { autoAlpha: 1, y: 0 });
+        gsap.set(labelOut, { autoAlpha: 0, y: 14 });
+      }
+      if (introOut) {
+        gsap.set(introOut, { autoAlpha: 0, y: 16 });
       }
       midOut.set(1);
       sunsetMv.set(0);
 
       const getStartY = () => {
         const top = track.getBoundingClientRect().top + window.scrollY;
-        return Math.round(top + window.innerHeight * 1.3);
+        const maxTravel = Math.max(1, track.offsetHeight - window.innerHeight);
+        return Math.round(top + maxTravel * DESKTOP_GSAP_START);
       };
       const getEndY = () => {
         const top = track.getBoundingClientRect().top + window.scrollY;
@@ -345,47 +351,88 @@ function DesktopUnifiedShowcase({
           scrub: 1,
           invalidateOnRefresh: true,
           onUpdate: () => {
+            midOut.set(midOutProxy.value);
             sunsetMv.set(sunsetProxy.value);
-            if (introOut) {
-              const alpha = Number(gsap.getProperty(introOut, "opacity"));
-              midOut.set(Number.isFinite(alpha) ? alpha : 1);
-            }
           },
         },
       });
 
-      // Strict sequential Group A + Group B + ~1vh Card 06 Hold + WebGL Sunset + Full Black Fade
+      // Brief beat as sunset starts right after heading, then content appears 1 by 1 in the sunset light
+      tl.to({}, { duration: 0.5 });
+
+      if (labelOut) {
+        tl.to(labelOut, { autoAlpha: 1, y: 0, duration: 0.7, ease: "power2.out" }).to(
+          {},
+          { duration: 0.25 }
+        );
+      }
+      if (introOut) {
+        tl.to(introOut, { autoAlpha: 1, y: 0, duration: 0.85, ease: "power2.out" }).to(
+          {},
+          { duration: 0.45 }
+        );
+      }
+
       tl.to(c1, { autoAlpha: 1, y: 0, scale: 1, duration: 0.9, ease: "power2.out" })
         .to({}, { duration: 0.6 })
         .to(c2, { autoAlpha: 1, y: 0, scale: 1, duration: 0.9, ease: "power2.out" })
         .to({}, { duration: 0.6 })
         .to(c3, { autoAlpha: 1, y: 0, scale: 1, duration: 0.9, ease: "power2.out" })
-        .to({}, { duration: 4.0 })
-        .to([c1, c2, c3], {
-          autoAlpha: 0,
-          y: -18,
-          duration: 0.9,
-          stagger: 0,
-          ease: "power2.in",
-        })
-        .to({}, { duration: 0.8 })
+        .to({}, { duration: 3.8 });
+
+      const holdAEnd = tl.duration();
+
+      tl.to([c1, c2, c3], {
+        autoAlpha: 0,
+        y: -18,
+        duration: 0.9,
+        stagger: 0,
+        ease: "power2.in",
+      })
+        .to({}, { duration: 0.75 })
         .to(c4, { autoAlpha: 1, y: 0, scale: 1, duration: 0.9, ease: "power2.out" })
         .to({}, { duration: 0.6 })
         .to(c5, { autoAlpha: 1, y: 0, scale: 1, duration: 0.9, ease: "power2.out" })
         .to({}, { duration: 0.6 })
         .to(c6, { autoAlpha: 1, y: 0, scale: 1, duration: 0.9, ease: "power2.out" })
-        // Hold ~1 full screen after Card 06 appears (3.2 / 23.5 * 7.5vh ≈ 1.02vh)
-        .to({}, { duration: 3.2 })
-        // Sunset: sun sets behind horizon, reflection shrinks/fades, sky shifts orange -> deep red -> dark -> #000
-        .to(sunsetProxy, { value: 1, duration: 5.5, ease: "none" })
-        // Screen is now full #000 black: fade heading, label, paragraph & cards 04–06 together before release
-        .to(outroTargets, {
-          autoAlpha: 0,
-          y: -14,
-          duration: 1.0,
-          stagger: 0,
-          ease: "power2.in",
-        });
+        // Hold ~1 full screen after Card 06 appears
+        .to({}, { duration: 3.4 });
+
+      const holdBEnd = tl.duration();
+
+      // Dusk fades to #000 black, then heading, label, paragraph & cards 04–06 exit together cleanly on black
+      tl.to({}, { duration: 1.75 })
+        .addLabel("outro", "-=0.75")
+        .to(
+          outroTargets,
+          {
+            autoAlpha: 0,
+            y: -14,
+            duration: 1.15,
+            stagger: 0,
+            ease: "power2.in",
+          },
+          "outro"
+        )
+        .to(
+          midOutProxy,
+          {
+            value: 0,
+            duration: 1.15,
+            ease: "power2.in",
+          },
+          "outro"
+        );
+
+      // Continuous sunset progress aligned with the reveals:
+      // 0 -> 0.54 (sun lowers & casts warm sunset light through 01-03), 0.54 -> 0.72 (crimson dusk through 04-06), 0.72 -> 1.0 (#000)
+      tl.to(sunsetProxy, { value: 0.54, duration: holdAEnd, ease: "none" }, 0)
+        .to(
+          sunsetProxy,
+          { value: 0.72, duration: holdBEnd - holdAEnd, ease: "none" },
+          holdAEnd
+        )
+        .to(sunsetProxy, { value: 1, duration: 1.75, ease: "none" }, holdBEnd);
     }, trackRef);
 
     document.fonts?.ready
@@ -402,7 +449,8 @@ function DesktopUnifiedShowcase({
     };
   }, [midOut, sunsetMv]);
 
-  // Track height: 980dvh -> 880dvh total travel (~130dvh early hero/heading + ~750dvh GSAP cards + sunset)
+  // 960dvh track = 860dvh travel:
+  // Hero/Arc split + mid heading arrive first (0 -> 0.11) -> Sunset light + 1-by-1 content reveal (0.115 -> 1.0)
   const copyOpacity = useTransform(scrollYProgress, [0, 0.031], [1, 0]);
   const copyY = useTransform(scrollYProgress, [0, 0.031], [0, 22]);
   const copyVisibility = useTransform(scrollYProgress, (v) =>
@@ -412,43 +460,35 @@ function DesktopUnifiedShowcase({
     v < 0.031 ? "auto" : "none"
   );
 
-  // "ARC" (left) and "LEAD DESK" (right) + reflection scale up & part outward (same pixel speed)
-  const textScale = useTransform(scrollYProgress, [0, 0.12], [1, 2.5]);
-  const textDrift = useTransform(scrollYProgress, [0, 0.12], [0, 0.17]);
-  const textAlpha = useTransform(scrollYProgress, [0.076, 0.12], [1, 0]);
+  // "ARC" (left) and "LEAD DESK" (right) + reflection scale up & part outward early
+  const textScale = useTransform(scrollYProgress, [0, 0.11], [1, 2.5]);
+  const textDrift = useTransform(scrollYProgress, [0, 0.11], [0, 0.17]);
+  const textAlpha = useTransform(scrollYProgress, [0.065, 0.11], [1, 0]);
 
-  // Dim and bottom gradient sit strictly at z-[5], BEHIND cards (z-[25])
-  const heroGradientOpacity = useTransform(scrollYProgress, [0.024, 0.076], [1, 0]);
-  const uniformDimOpacity = useTransform(scrollYProgress, [0.076, 0.134], [0, 0.3]);
-
-  // "MORE THAN JUST A WEBSITE." reveals behind "ARC LEAD DESK" strictly after hero copy hides,
-  // and stays solid until Sunset reaches full #000 black where it fades out with paragraph & cards 04–06.
+  // "MORE THAN JUST A WEBSITE." reveals over the sunset horizon first (0.048 -> 0.105)
   const midInAlpha = useTransform(scrollYProgress, [0.048, 0.105], [0, 1]);
   const midAlpha = useTransform(
     [midInAlpha, midOut],
     (latest: number[]) => latest[0] * latest[1]
   );
-  const midScale = useTransform(scrollYProgress, [0.048, 0.105], [0.8, 1]);
+  const midScale = useTransform(scrollYProgress, [0.048, 0.105], [0.82, 1]);
 
-  // Label & centered paragraph appear cleanly after big words exit
-  const labelOpacity = useTransform(scrollYProgress, [0.114, 0.143], [0, 1]);
-  const labelY = useTransform(scrollYProgress, [0.114, 0.143], [14, 0]);
-
-  const introOpacity = useTransform(scrollYProgress, [0.12, 0.149], [0, 1]);
-  const introY = useTransform(scrollYProgress, [0.12, 0.149], [16, 0]);
+  // Dim and bottom gradient sit strictly at z-[5], BEHIND cards (z-[25])
+  const heroGradientOpacity = useTransform(scrollYProgress, [0.02, 0.07], [1, 0]);
+  const uniformDimOpacity = useTransform(scrollYProgress, [0.12, 0.2], [0, 0.28]);
 
   return (
     <section
       ref={trackRef}
       aria-label="ARC Innovation hero and capabilities showcase"
-      className="relative bg-black md:h-[980dvh]"
+      className="relative bg-black md:h-[960dvh]"
     >
       {/* Navbar "What we bring" target lands during 01–03 hold with label, heading & paragraph visible */}
       <span
         id="services"
         aria-hidden="true"
         className="pointer-events-none absolute left-0 w-px h-px"
-        style={{ top: "calc((100% - 100dvh) * 0.3)" }}
+        style={{ top: `calc((100% - 100dvh) * ${DESKTOP_SERVICES_ANCHOR})` }}
       />
 
       <div className="sticky top-0 h-[100dvh] overflow-hidden">
@@ -492,24 +532,23 @@ function DesktopUnifiedShowcase({
             <div className="pointer-events-none absolute inset-0 z-[25]">
               {/* Top-left Label cleanly below 53px navbar */}
               <div className="max-w-[1440px] w-full mx-auto px-[var(--g)] pt-[64px] [@media(max-height:780px)]:pt-[58px]">
-                <div ref={labelOutRef}>
+                <div
+                  ref={labelOutRef}
+                  style={{ opacity: 0, visibility: "hidden" }}
+                  className="will-change-transform"
+                >
                   <div className="flex items-center justify-between gap-4">
-                    <motion.p
-                      style={{ opacity: labelOpacity, y: labelY }}
-                      className="arc-kicker will-change-transform"
-                    >
+                    <p className="arc-kicker">
                       <span className="arc-dot bg-[#f2a352]" />
                       What we bring to your business
-                    </motion.p>
+                    </p>
                     {isAuthenticated && (
-                      <motion.div style={{ opacity: labelOpacity }}>
-                        <Link
-                          href="/leads"
-                          className="pointer-events-auto arc-action-link"
-                        >
-                          Inspect all leads
-                        </Link>
-                      </motion.div>
+                      <Link
+                        href="/leads"
+                        className="pointer-events-auto arc-action-link"
+                      >
+                        Inspect all leads
+                      </Link>
                     )}
                   </div>
                 </div>
@@ -517,18 +556,18 @@ function DesktopUnifiedShowcase({
               </div>
 
               {/* Centered Paragraph directly below "MORE THAN JUST A WEBSITE." & clear of its reflection */}
-              <motion.div
-                style={{ opacity: introOpacity, y: introY }}
+              <div
+                ref={introOutRef}
+                style={{ opacity: 0, visibility: "hidden" }}
                 className="pointer-events-none absolute inset-x-0 top-[41dvh] [@media(max-height:780px)]:top-[35dvh] px-[var(--g)] flex justify-center will-change-transform"
               >
                 <p
-                  ref={introOutRef}
                   style={{ textShadow: "0 2px 12px rgba(0,0,0,0.8)" }}
                   className="max-w-[640px] text-center font-medium text-[15px] lg:text-[16px] [@media(max-height:780px)]:text-[13px] text-white leading-[1.52] [@media(max-height:780px)]:leading-[1.4]"
                 >
                   We don&apos;t just build websites. We create digital experiences that help your business look professional, reach more people, and turn visitors into customers.
                 </p>
-              </motion.div>
+              </div>
 
               {/* Bottom Full-Width Row of 3 Equal Columns — sits at least 18dvh above bottom edge */}
               <div className="pointer-events-none absolute inset-x-0 bottom-[18dvh] px-4 sm:px-7 lg:px-10">

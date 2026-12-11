@@ -25,12 +25,16 @@ export default function ClosingMoonSection({
     offset: ["start 88%", "start 10%"],
   });
 
-  // Inverse of Hero sunset: moon rises cleanly after horizon enters view across both mobile & desktop
-  const moonProgress = useTransform(scrollYProgress, [0.14, 0.90], [0, 1]);
-  const titleAlpha = useTransform(scrollYProgress, [0.12, 0.56], [0, 1]);
-  const titleScale = useTransform(scrollYProgress, [0.12, 0.58], [0.92, 1]);
-  const copyOpacity = useTransform(scrollYProgress, [0.24, 0.72], [0, 1]);
-  const copyY = useTransform(scrollYProgress, [0.24, 0.72], [22, 0]);
+  // Heading + reflection settle on pure #000 black first (0.14 -> 0.52),
+  // then moon rises on further scroll (0.64 -> 0.98) while contact details appear in the moonlight (0.68 -> 0.96).
+  const titleAlpha = useTransform(scrollYProgress, [0.14, 0.50], [0, 1]);
+  const titleScale = useTransform(scrollYProgress, [0.14, 0.52], [0.92, 1]);
+  const moonProgress = useTransform(scrollYProgress, [0.64, 0.98], [0, 1]);
+  const copyOpacity = useTransform(scrollYProgress, [0.68, 0.96], [0, 1]);
+  const copyY = useTransform(scrollYProgress, [0.68, 0.96], [22, 0]);
+  const copyPointerEvents = useTransform(scrollYProgress, (v) =>
+    v >= 0.68 ? "auto" : "none"
+  );
 
   const handleCopyEmail = async () => {
     try {
@@ -77,7 +81,11 @@ export default function ClosingMoonSection({
           style={
             prefersReducedMotion
               ? undefined
-              : { opacity: copyOpacity, y: copyY }
+              : {
+                  opacity: copyOpacity,
+                  y: copyY,
+                  pointerEvents: copyPointerEvents,
+                }
           }
           className="pointer-events-auto max-w-[1440px] w-full mx-auto px-[var(--g)] pt-[53svh] md:pt-[46dvh] [@media(max-height:780px)]:md:pt-[44dvh] pb-5 md:pb-8 will-change-transform"
         >
